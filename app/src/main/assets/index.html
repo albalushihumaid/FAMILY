@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NES 12-in-1 Offline</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: #0b1120;
+      color: #f8fafc;
+      font-family: system-ui, -apple-system, sans-serif;
+      padding: 20px;
+    }
+    h1 { margin: 0 0 16px; font-size: 24px; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+      gap: 14px;
+    }
+    .card {
+      background: #1e293b;
+      border: 2px solid transparent;
+      border-radius: 12px;
+      padding: 18px;
+      color: #f8fafc;
+      font-size: 17px;
+      font-weight: 700;
+      text-align: center;
+      cursor: pointer;
+      outline: none;
+    }
+    .card:focus, .card:hover {
+      border-color: #38bdf8;
+      background: #273549;
+      transform: scale(1.02);
+    }
+    #playerWrap {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: #000;
+      z-index: 50;
+    }
+    #game { width: 100%; height: 100%; }
+    #backBtn {
+      position: fixed;
+      top: 12px;
+      left: 12px;
+      z-index: 100;
+      background: rgba(15, 23, 42, 0.85);
+      color: #fff;
+      border: 1px solid #38bdf8;
+      border-radius: 8px;
+      padding: 8px 14px;
+      font-size: 14px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <h1>مكتبة NES (12 لعبة - أوفلاين)</h1>
+  <div class="grid" id="grid"></div>
+
+  <div id="playerWrap">
+    <button id="backBtn" onclick="location.reload()">القائمة</button>
+    <div id="game"></div>
+  </div>
+
+  <script>
+    const GAMES = [
+      { title: "اللعبة 1", file: "roms/game01.nes" },
+      { title: "اللعبة 2", file: "roms/game02.nes" },
+      { title: "اللعبة 3", file: "roms/game03.nes" },
+      { title: "اللعبة 4", file: "roms/game04.nes" },
+      { title: "اللعبة 5", file: "roms/game05.nes" },
+      { title: "اللعبة 6", file: "roms/game06.nes" },
+      { title: "اللعبة 7", file: "roms/game07.nes" },
+      { title: "اللعبة 8", file: "roms/game08.nes" },
+      { title: "اللعبة 9", file: "roms/game09.nes" },
+      { title: "اللعبة 10", file: "roms/game10.nes" },
+      { title: "اللعبة 11", file: "roms/game11.nes" },
+      { title: "اللعبة 12", file: "roms/game12.nes" }
+    ];
+
+    const grid = document.getElementById("grid");
+    GAMES.forEach((g, idx) => {
+      const btn = document.createElement("button");
+      btn.className = "card";
+      btn.textContent = `${idx + 1}. ${g.title}`;
+      btn.onclick = () => startNes(g.file);
+      grid.appendChild(btn);
+    });
+    if (grid.firstElementChild) grid.firstElementChild.focus();
+
+    function startNes(romUrl) {
+      document.getElementById("playerWrap").style.display = "block";
+      window.EJS_player = "#game";
+      window.EJS_core = "nes";
+      window.EJS_gameUrl = romUrl;
+      window.EJS_pathtodata = "ejs/data/";
+      window.EJS_startOnLoaded = true;
+
+      const s = document.createElement("script");
+      s.src = "ejs/loader.js";
+      document.body.appendChild(s);
+    }
+  </script>
+</body>
+</html>
