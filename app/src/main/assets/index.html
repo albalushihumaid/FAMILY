@@ -6,106 +6,83 @@
   <title>NES 12-in-1 Offline</title>
   <style>
     * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      background: #0b1120;
-      color: #f8fafc;
-      font-family: system-ui, -apple-system, sans-serif;
-      padding: 20px;
-    }
-    h1 { margin: 0 0 16px; font-size: 24px; }
-    .grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
-      gap: 14px;
-    }
-    .card {
-      background: #1e293b;
-      border: 2px solid transparent;
-      border-radius: 12px;
-      padding: 18px;
-      color: #f8fafc;
-      font-size: 17px;
-      font-weight: 700;
-      text-align: center;
-      cursor: pointer;
-      outline: none;
-    }
-    .card:focus, .card:hover {
-      border-color: #38bdf8;
-      background: #273549;
-      transform: scale(1.02);
-    }
-    #playerWrap {
-      display: none;
-      position: fixed;
-      inset: 0;
-      background: #000;
-      z-index: 50;
-    }
-    #game { width: 100%; height: 100%; }
-    #backBtn {
-      position: fixed;
-      top: 12px;
-      left: 12px;
-      z-index: 100;
-      background: rgba(15, 23, 42, 0.85);
-      color: #fff;
-      border: 1px solid #38bdf8;
-      border-radius: 8px;
-      padding: 8px 14px;
-      font-size: 14px;
-      cursor: pointer;
-    }
+    body { margin: 0; background: #0b1120; color: #f8fafc; font-family: system-ui, sans-serif; padding: 16px; }
+    h1 { margin: 0 0 14px; font-size: 22px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; }
+    .card { background: #1e293b; border: 2px solid transparent; border-radius: 12px; padding: 16px; color: #fff; font-size: 16px; font-weight: 700; cursor: pointer; }
+    .card:focus, .card:hover { border-color: #38bdf8; background: #273549; }
+    #player { display: none; position: fixed; inset: 0; background: #000; z-index: 50; }
+    canvas { width: 100%; height: 100%; object-fit: contain; display: block; }
+    #backBtn { position: fixed; top: 10px; left: 10px; z-index: 60; padding: 8px 14px; border-radius: 8px; border: 1px solid #38bdf8; background: #0f172a; color: #fff; }
   </style>
 </head>
 <body>
   <h1>مكتبة NES (12 لعبة - أوفلاين)</h1>
   <div class="grid" id="grid"></div>
-
-  <div id="playerWrap">
+  <div id="player">
     <button id="backBtn" onclick="location.reload()">القائمة</button>
-    <div id="game"></div>
+    <canvas id="screen" width="256" height="240"></canvas>
   </div>
 
+  <script src="jsnes.min.js"></script>
   <script>
     const GAMES = [
-      { title: "اللعبة 1", file: "roms/game01.nes" },
-      { title: "اللعبة 2", file: "roms/game02.nes" },
-      { title: "اللعبة 3", file: "roms/game03.nes" },
-      { title: "اللعبة 4", file: "roms/game04.nes" },
-      { title: "اللعبة 5", file: "roms/game05.nes" },
-      { title: "اللعبة 6", file: "roms/game06.nes" },
-      { title: "اللعبة 7", file: "roms/game07.nes" },
-      { title: "اللعبة 8", file: "roms/game08.nes" },
-      { title: "اللعبة 9", file: "roms/game09.nes" },
-      { title: "اللعبة 10", file: "roms/game10.nes" },
-      { title: "اللعبة 11", file: "roms/game11.nes" },
-      { title: "اللعبة 12", file: "roms/game12.nes" }
+      { title: "اللعبة 1", file: "roms/game01.nes" }, { title: "اللعبة 2", file: "roms/game02.nes" },
+      { title: "اللعبة 3", file: "roms/game03.nes" }, { title: "اللعبة 4", file: "roms/game04.nes" },
+      { title: "اللعبة 5", file: "roms/game05.nes" }, { title: "اللعبة 6", file: "roms/game06.nes" },
+      { title: "اللعبة 7", file: "roms/game07.nes" }, { title: "اللعبة 8", file: "roms/game08.nes" },
+      { title: "اللعبة 9", file: "roms/game09.nes" }, { title: "اللعبة 10", file: "roms/game10.nes" },
+      { title: "اللعبة 11", file: "roms/game11.nes" }, { title: "اللعبة 12", file: "roms/game12.nes" }
     ];
 
     const grid = document.getElementById("grid");
-    GAMES.forEach((g, idx) => {
-      const btn = document.createElement("button");
-      btn.className = "card";
-      btn.textContent = `${idx + 1}. ${g.title}`;
-      btn.onclick = () => startNes(g.file);
-      grid.appendChild(btn);
+    GAMES.forEach((g, i) => {
+      const b = document.createElement("button");
+      b.className = "card";
+      b.textContent = `${i + 1}. ${g.title}`;
+      b.onclick = () => runRom(g.file);
+      grid.appendChild(b);
     });
     if (grid.firstElementChild) grid.firstElementChild.focus();
 
-    function startNes(romUrl) {
-      document.getElementById("playerWrap").style.display = "block";
-      window.EJS_player = "#game";
-      window.EJS_core = "nes";
-      window.EJS_gameUrl = romUrl;
-      window.EJS_pathtodata = "ejs/data/";
-      window.EJS_startOnLoaded = true;
+    let nes, ctx, imageData, buf32;
+    function runRom(url) {
+      document.getElementById("player").style.display = "block";
+      const canvas = document.getElementById("screen");
+      ctx = canvas.getContext("2d");
+      imageData = ctx.createImageData(256, 240);
+      const buf = new ArrayBuffer(imageData.data.length);
+      buf32 = new Uint32Array(buf);
+      const buf8 = new Uint8ClampedArray(buf);
 
-      const s = document.createElement("script");
-      s.src = "ejs/loader.js";
-      document.body.appendChild(s);
+      nes = new jsnes.NES({
+        onFrame: (fb) => {
+          for (let i = 0; i < 256 * 240; i++) buf32[i] = 0xFF000000 | fb[i];
+          imageData.data.set(buf8);
+          ctx.putImageData(imageData, 0, 0);
+        }
+      });
+
+      const xhr = new XMLHttpRequest();
+      xhr.open("GET", url, true);
+      xhr.overrideMimeType("text/plain; charset=x-user-defined");
+      xhr.onload = () => {
+        if (xhr.status === 200 || xhr.status === 0) {
+          nes.loadROM(xhr.responseText);
+          setInterval(() => nes.frame(), 1000 / 60);
+        }
+      };
+      xhr.send();
     }
+
+    const keys = {
+      ArrowUp: jsnes.Controller.BUTTON_UP, ArrowDown: jsnes.Controller.BUTTON_DOWN,
+      ArrowLeft: jsnes.Controller.BUTTON_LEFT, ArrowRight: jsnes.Controller.BUTTON_RIGHT,
+      Enter: jsnes.Controller.BUTTON_START, ShiftLeft: jsnes.Controller.BUTTON_SELECT,
+      KeyZ: jsnes.Controller.BUTTON_A, KeyX: jsnes.Controller.BUTTON_B
+    };
+    window.addEventListener("keydown", (e) => { if (nes && keys[e.code] !== undefined) nes.buttonDown(1, keys[e.code]); });
+    window.addEventListener("keyup", (e) => { if (nes && keys[e.code] !== undefined) nes.buttonUp(1, keys[e.code]); });
   </script>
 </body>
 </html>
