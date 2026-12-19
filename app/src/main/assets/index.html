@@ -6,42 +6,178 @@
   <title>H.J.S - NES Offline</title>
   <style>
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-    body { margin: 0; background: #0b1120; color: #f8fafc; font-family: system-ui, sans-serif; padding: 16px; }
-    h1 { margin: 0 0 14px; font-size: 22px; }
-    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; }
-    .card { background: #1e293b; border: 2px solid transparent; border-radius: 12px; padding: 14px; color: #fff; font-size: 15px; font-weight: 700; cursor: pointer; }
-    .card:focus, .card:hover { border-color: #38bdf8; background: #273549; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background: #0b1120;
+      color: #f8fafc;
+      font-family: system-ui, -apple-system, sans-serif;
+      overflow-x: hidden;
+    }
+    #menu {
+      padding: 14px;
+    }
+    h1 {
+      margin: 0 0 12px;
+      font-size: 20px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      gap: 10px;
+    }
+    .card {
+      background: #1e293b;
+      border: 2px solid transparent;
+      border-radius: 12px;
+      padding: 14px;
+      color: #fff;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .card:focus, .card:hover {
+      border-color: #38bdf8;
+      background: #273549;
+    }
 
-    #player { display: none; position: fixed; inset: 0; background: #000; z-index: 50; touch-action: none; }
-    #screenWrap { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; }
-    canvas { max-width: 100%; max-height: 100%; aspect-ratio: 256 / 240; image-rendering: pixelated; background: #000; }
+    #player {
+      display: none;
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      background: #000;
+      z-index: 50;
+      touch-action: none;
+    }
+    #screenWrap {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #000;
+    }
+    canvas {
+      width: 100vw;
+      height: 100vh;
+      max-width: 100vw;
+      max-height: 100vh;
+      object-fit: contain;
+      image-rendering: pixelated;
+      background: #000;
+    }
+    canvas.stretch {
+      object-fit: fill;
+    }
 
-    #topBar { position: fixed; top: 10px; left: 10px; right: 10px; z-index: 70; display: flex; gap: 8px; flex-wrap: wrap; }
-    .barBtn { padding: 8px 12px; border-radius: 8px; border: 1px solid #38bdf8; background: rgba(15,23,42,0.92); color: #fff; font-size: 13px; cursor: pointer; }
+    #topBar {
+      position: fixed;
+      top: 8px;
+      left: 8px;
+      right: 8px;
+      z-index: 70;
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      pointer-events: none;
+    }
+    .barBtn {
+      pointer-events: auto;
+      padding: 6px 11px;
+      border-radius: 8px;
+      border: 1px solid #38bdf8;
+      background: rgba(15, 23, 42, 0.85);
+      color: #fff;
+      font-size: 12px;
+      cursor: pointer;
+    }
 
-    .pad { position: fixed; z-index: 70; display: flex; gap: 8px; }
-    .dpad { left: 16px; bottom: 20px; display: grid; grid-template-columns: repeat(3, 54px); grid-template-rows: repeat(3, 54px); gap: 4px; direction: ltr; }
-    .btns { right: 16px; bottom: 24px; gap: 12px; direction: ltr; }
-    .sys { left: 50%; transform: translateX(-50%); bottom: 104px; direction: ltr; }
-    .ctl { background: rgba(30,41,59,0.85); border: 1px solid rgba(148,163,184,0.55); color: #fff; border-radius: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center; user-select: none; }
-    .actionBtn { width: 64px; height: 64px; border-radius: 50%; font-size: 18px; }
-    .sysBtn { padding: 8px 12px; font-size: 12px; }
-    #statusMsg { position: fixed; top: 58px; left: 50%; transform: translateX(-50%); z-index: 80; background: rgba(127,29,29,0.95); color: #fff; padding: 8px 14px; border-radius: 8px; display: none; }
+    .pad {
+      position: fixed;
+      z-index: 70;
+      display: flex;
+      gap: 8px;
+      direction: ltr;
+    }
+    .dpad {
+      left: 12px;
+      bottom: 14px;
+      display: grid;
+      grid-template-columns: repeat(3, 48px);
+      grid-template-rows: repeat(3, 48px);
+      gap: 3px;
+    }
+    .btns {
+      right: 12px;
+      bottom: 18px;
+      gap: 10px;
+    }
+    .sys {
+      left: 50%;
+      transform: translateX(-50%);
+      bottom: 12px;
+    }
+    .ctl {
+      background: rgba(30, 41, 59, 0.62);
+      border: 1px solid rgba(148, 163, 184, 0.45);
+      color: #fff;
+      border-radius: 10px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      user-select: none;
+    }
+    .actionBtn {
+      width: 58px;
+      height: 58px;
+      border-radius: 50%;
+      font-size: 17px;
+    }
+    .sysBtn {
+      padding: 7px 11px;
+      font-size: 11px;
+    }
+    #statusMsg {
+      position: fixed;
+      top: 48px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 80;
+      background: rgba(15, 23, 42, 0.92);
+      border: 1px solid #38bdf8;
+      color: #fff;
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 12px;
+      display: none;
+    }
   </style>
 </head>
 <body>
-  <h1>H.J.S — مكتبة NES (25 لعبة)</h1>
-  <div class="grid" id="grid"></div>
+  <div id="menu">
+    <h1>H.J.S — مكتبة NES (25 لعبة)</h1>
+    <div class="grid" id="grid"></div>
+  </div>
 
   <div id="player">
     <div id="topBar">
       <button class="barBtn" onclick="location.reload()">القائمة</button>
       <button class="barBtn" onclick="togglePad()">الأزرار</button>
+      <button class="barBtn" onclick="toggleStretch()">ملء الشاشة</button>
       <button class="barBtn" onclick="swapLR = !swapLR; showMsg(swapLR ? 'تم عكس يمين/يسار' : 'الاتجاه طبيعي')">عكس يمين/يسار</button>
-      <button class="barBtn" onclick="enableAudio()">تفعيل الصوت</button>
+      <button class="barBtn" onclick="enableAudio()">الصوت</button>
     </div>
     <div id="statusMsg"></div>
-    <div id="screenWrap"><canvas id="screen" width="256" height="240"></canvas></div>
+    <div id="screenWrap">
+      <canvas id="screen" width="256" height="240"></canvas>
+    </div>
 
     <div class="pad dpad" id="dpad">
       <div></div><button class="ctl" data-dir="up">▲</button><div></div>
@@ -73,6 +209,7 @@
       b.onclick = () => runRom(g.file);
       grid.appendChild(b);
     });
+    if (grid.firstElementChild) grid.firstElementChild.focus();
 
     let nes = null, loopTimer = null, swapLR = false;
     let audioCtx = null, scriptNode = null;
@@ -86,7 +223,7 @@
       el.textContent = t;
       el.style.display = "block";
       clearTimeout(showMsg._t);
-      showMsg._t = setTimeout(() => el.style.display = "none", 2200);
+      showMsg._t = setTimeout(() => { el.style.display = "none"; }, 2200);
     }
 
     function enableAudio() {
@@ -103,7 +240,10 @@
                 outL[i] = audioL[readIdx];
                 outR[i] = audioR[readIdx];
                 readIdx = (readIdx + 1) % audioL.length;
-              } else { outL[i] = 0; outR[i] = 0; }
+              } else {
+                outL[i] = 0;
+                outR[i] = 0;
+              }
             }
           };
           scriptNode.connect(audioCtx.destination);
@@ -123,7 +263,15 @@
 
     function togglePad() {
       const hide = document.getElementById("dpad").style.display !== "none";
-      ["dpad", "sysPad", "actPad"].forEach(id => document.getElementById(id).style.display = hide ? "none" : "");
+      ["dpad", "sysPad", "actPad"].forEach((id) => {
+        document.getElementById(id).style.display = hide ? "none" : "";
+      });
+    }
+
+    function toggleStretch() {
+      const c = document.getElementById("screen");
+      c.classList.toggle("stretch");
+      showMsg(c.classList.contains("stretch") ? "تم تمديد الشاشة" : "الأبعاد الأصلية");
     }
 
     function dirToBtn(dir) {
@@ -136,7 +284,9 @@
     function runRom(url) {
       enableAudio();
       if (loopTimer) clearInterval(loopTimer);
+      document.getElementById("menu").style.display = "none";
       document.getElementById("player").style.display = "block";
+
       const canvas = document.getElementById("screen");
       const ctx = canvas.getContext("2d");
       const img = ctx.createImageData(256, 240);
@@ -157,32 +307,40 @@
       xhr.open("GET", url, true);
       xhr.responseType = "arraybuffer";
       xhr.onload = () => {
-        if ((xhr.status !== 200 && xhr.status !== 0) || !xhr.response) return showMsg("تعذر قراءة " + url);
+        if ((xhr.status !== 200 && xhr.status !== 0) || !xhr.response) {
+          return showMsg("تعذر قراءة " + url);
+        }
         const bytes = new Uint8Array(xhr.response);
         let bin = "";
         for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
         try {
           nes.loadROM(bin);
-          loopTimer = setInterval(() => { pollGamepad(); nes.frame(); }, 1000 / 60);
-        } catch (e) { showMsg("خطأ ROM: " + e.message); }
+          loopTimer = setInterval(() => {
+            pollGamepad();
+            nes.frame();
+          }, 1000 / 60);
+        } catch (e) {
+          showMsg("خطأ ROM: " + (e && e.message ? e.message : e));
+        }
       };
+      xhr.onerror = () => showMsg("فشل الاتصال بـ " + url);
       xhr.send();
     }
 
-    document.querySelectorAll("[data-dir]").forEach(btn => {
+    document.querySelectorAll("[data-dir]").forEach((btn) => {
       const dir = btn.getAttribute("data-dir");
       const down = (e) => { e.preventDefault(); enableAudio(); if (nes) nes.buttonDown(1, dirToBtn(dir)); };
       const up = (e) => { e.preventDefault(); if (nes) nes.buttonUp(1, dirToBtn(dir)); };
-      ["touchstart", "mousedown"].forEach(ev => btn.addEventListener(ev, down, { passive: false }));
-      ["touchend", "touchcancel", "mouseup", "mouseleave"].forEach(ev => btn.addEventListener(ev, up, { passive: false }));
+      ["touchstart", "mousedown"].forEach((ev) => btn.addEventListener(ev, down, { passive: false }));
+      ["touchend", "touchcancel", "mouseup", "mouseleave"].forEach((ev) => btn.addEventListener(ev, up, { passive: false }));
     });
 
-    document.querySelectorAll("[data-btn]").forEach(btn => {
+    document.querySelectorAll("[data-btn]").forEach((btn) => {
       const code = Number(btn.getAttribute("data-btn"));
       const down = (e) => { e.preventDefault(); enableAudio(); if (nes) nes.buttonDown(1, code); };
       const up = (e) => { e.preventDefault(); if (nes) nes.buttonUp(1, code); };
-      ["touchstart", "mousedown"].forEach(ev => btn.addEventListener(ev, down, { passive: false }));
-      ["touchend", "touchcancel", "mouseup", "mouseleave"].forEach(ev => btn.addEventListener(ev, up, { passive: false }));
+      ["touchstart", "mousedown"].forEach((ev) => btn.addEventListener(ev, down, { passive: false }));
+      ["touchend", "touchcancel", "mouseup", "mouseleave"].forEach((ev) => btn.addEventListener(ev, up, { passive: false }));
     });
 
     let prevGp = [];
