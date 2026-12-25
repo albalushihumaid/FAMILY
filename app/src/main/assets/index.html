@@ -6,6 +6,11 @@
   <title>H.J.S - NES Offline</title>
   <style>
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body, button, canvas, .ctl, .card, #topBar, #player {
+      -webkit-user-select: none; user-select: none;
+      -webkit-touch-callout: none; -webkit-text-size-adjust: 100%;
+    }
+    input, textarea { -webkit-user-select: text; user-select: text; }
     html, body {
       margin: 0; padding: 0; width: 100%; height: 100%;
       background: #070b14; color: #f8fafc;
@@ -135,7 +140,7 @@
       border: 1px solid rgba(148,163,184,.5); color: #fff;
       border-radius: 10px; font-weight: 700;
       display: flex; align-items: center; justify-content: center;
-      user-select: none; touch-action: none;
+      user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: none;
     }
     .ctl.active { background: rgba(56,189,248,.55); border-color: #38bdf8; }
     .actionBtn { width: 58px; height: 58px; border-radius: 50%; font-size: 17px; }
@@ -210,6 +215,7 @@
       <button class="barBtn" onclick="toggleStretch()">ملء الشاشة</button>
       <button class="barBtn" onclick="toggleCRT()">CRT</button>
       <button class="barBtn" onclick="toggleTurbo()">Turbo</button>
+      <button class="barBtn" id="btnSpeed" onclick="cycleSpeed()">⏩ السرعة: 1x</button>
       <button class="barBtn" onclick="swapLR = !swapLR; showMsg(swapLR ? 'تم عكس يمين/يسار' : 'الاتجاه طبيعي')">عكس يمين/يسار</button>
       <button class="barBtn" onclick="cycleRemap()">تبديل A/B</button>
       <button class="barBtn" onclick="toggleMute()">كتم/صوت</button>
@@ -245,13 +251,15 @@
     // ============ Settings (persisted in localStorage) ============
     const SET_KEY = "hjs-settings-v2";
     const settings = Object.assign(
-      { swapLR: false, muted: false, crt: false, stretch: false, turbo: false, remapAB: false, floatPad: false, padsHidden: false },
+      { swapLR: false, muted: false, crt: false, stretch: false, turbo: false, remapAB: false, floatPad: false, padsHidden: false, speedIdx: 0 },
       JSON.parse(localStorage.getItem(SET_KEY) || "{}")
     );
     function saveSettings() { try { localStorage.setItem(SET_KEY, JSON.stringify(settings)); } catch (e) {} }
     let swapLR = settings.swapLR, muted = settings.muted;
     let turboOn = settings.turbo, remapAB = settings.remapAB;
     let floatPadOn = settings.floatPad, padsHidden = settings.padsHidden;
+    const SPEEDS = [1, 1.5, 2, 3];
+    let speedIdx = Math.min(Math.max(settings.speedIdx | 0, 0), SPEEDS.length - 1);
 
     // ============ DOM refs ============
     const grid = document.getElementById("grid");
@@ -470,10 +478,13 @@
       let lastTime = performance.now(), acc = 0;
       function tick(now) {
         if (!nes) return;
-        const dt = Math.min(now - lastTime, 34);
-        lastTime = now; acc += dt;
+        const spd = SPEEDS[speedIdx];
+        const dt = Math.min(now - lastTime, 34 * spd);
+        lastTime = now; acc += dt * spd;
         pollGamepad();
-        if (acc >= FRAME_MS) { nes.frame(); acc = Math.max(0, acc - FRAME_MS); }
+        let frames = 0;
+        while (acc >= FRAME_MS && frames < 4) { nes.frame(); acc -= FRAME_MS; frames++; }
+        if (acc >= FRAME_MS) acc = 0;
         rafId = requestAnimationFrame(tick);
       }
       rafId = requestAnimationFrame(tick);
@@ -712,6 +723,16 @@
         if (nes) [jsnes.Controller.BUTTON_A, jsnes.Controller.BUTTON_B].forEach(b => nes.buttonUp(1, mapBtn(b)));
       }
     }
+    function cycleSpeed() {
+      speedIdx = (speedIdx + 1) % SPEEDS.length;
+      settings.speedIdx = speedIdx; saveSettings();
+      updateSpeedBtn();
+      showMsg("سرعة اللعبة: " + SPEEDS[speedIdx] + "x");
+    }
+    function updateSpeedBtn() {
+      const b = document.getElementById("btnSpeed");
+      if (b) b.textContent = "⏩ السرعة: " + SPEEDS[speedIdx] + "x";
+    }
     function cycleRemap() {
       remapAB = !remapAB; settings.remapAB = remapAB; saveSettings();
       showMsg(remapAB ? "تم تبديل A/B لليد الخارجية" : "توزيع A/B طبيعي");
@@ -869,6 +890,12 @@
     document.getElementById("screen").classList.toggle("stretch", !!settings.stretch);
     applyCRT();
 
+    // منع قائمة النسخ/اللصق والتحديد عند الضغط المطول على الأزرار
+    document.addEventListener("contextmenu", (e) => {
+      if (e.target.closest && e.target.closest("#player, .ctl, #topBar, canvas")) e.preventDefault();
+    });
+
+    updateSpeedBtn();
     loadGames();
   </script>
 </body>
