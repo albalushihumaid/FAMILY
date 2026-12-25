@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>H.J.S - NES Offline</title>
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background: #0b1120;
+      color: #f8fafc;
+      font-family: system-ui, -apple-system, sans-serif;
+      overflow-x: hidden;
+    }
+    #menu { padding: 14px; }
+    h1 { margin: 0 0 12px; font-size: 20px; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      gap: 10px;
+    }
+    .card {
+      background: #1e293b;
+      border: 2px solid transparent;
+      border-radius: 12px;
+      padding: 8px;
+      color: #fff;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      text-align: center;
+    }
+    .card:focus, .card:hover { border-color: #38bdf8; background: #273549; }
+    .card img {
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      object-fit: cover;
+      border-radius: 8px;
+      background: #0f172a;
+      display: block;
+    }
+
+    #player {
+      display: none;
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      background: #000;
+      z-index: 50;
+      touch-action: none;
+    }
+    #screenWrap {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #000;
+    }
+    canvas {
+      width: 100vw;
+      height: 100vh;
+      max-width: 100vw;
+      max-height: 100vh;
+      object-fit: contain;
+      image-rendering: pixelated;
+      background: #000;
+    }
+    canvas.stretch { object-fit: fill; }
+
+    #topBar {
+      position: fixed;
+      top: 8px;
+      left: 8px;
+      right: 8px;
+      z-index: 70;
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      pointer-events: none;
+    }
+    .barBtn {
+      pointer-events: auto;
+      padding: 6px 11px;
+      border-radius: 8px;
+      border: 1px solid #38bdf8;
+      background: rgba(15, 23, 42, 0.85);
+      color: #fff;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    .pad { position: fixed; z-index: 70; display: flex; gap: 8px; direction: ltr; }
+    .dpad {
+      left: 12px;
+      bottom: 14px;
+      display: grid;
+      grid-template-columns: repeat(3, 48px);
+      grid-template-rows: repeat(3, 48px);
+      gap: 3px;
+    }
+    .btns { right: 12px; bottom: 18px; gap: 10px; }
+    .sys { left: 50%; transform: translateX(-50%); bottom: 12px; }
+    .ctl {
+      background: rgba(30, 41, 59, 0.65);
+      border: 1px solid rgba(148, 163, 184, 0.45);
+      color: #fff;
+      border-radius: 10px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      user-select: none;
+      touch-action: none;
+    }
+    .actionBtn { width: 58px; height: 58px; border-radius: 50%; font-size: 17px; }
+    .sysBtn { padding: 7px 11px; font-size: 11px; }
+    #statusMsg {
+      position: fixed;
+      top: 48px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 80;
+      background: rgba(15, 23, 42, 0.92);
+      border: 1px solid #38bdf8;
+      color: #fff;
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 12px;
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <div id="menu">
+    <h1>H.J.S — مكتبة NES (25 لعبة)</h1>
+    <div class="grid" id="grid"></div>
+  </div>
+
+  <div id="player">
+    <div id="topBar">
+      <button class="barBtn" onclick="stopAndBack()">القائمة</button>
+      <button class="barBtn" onclick="togglePad()">الأزرار</button>
+      <button class="barBtn" onclick="toggleStretch()">ملء الشاشة</button>
+      <button class="barBtn" onclick="swapLR = !swapLR; showMsg(swapLR ? 'تم عكس يمين/يسار' : 'الاتجاه طبيعي')">عكس يمين/يسار</button>
+      <button class="barBtn" onclick="toggleMute()">كتم/صوت</button>
+    </div>
+    <div id="statusMsg"></div>
+    <div id="screenWrap">
+      <canvas id="screen" width="256" height="240"></canvas>
+    </div>
+
+    <div class="pad dpad" id="dpad">
+      <div></div><button class="ctl" data-dir="up">▲</button><div></div>
+      <button class="ctl" data-dir="left">◀</button><div></div><button class="ctl" data-dir="right">▶</button>
+      <div></div><button class="ctl" data-dir="down">▼</button><div></div>
+    </div>
+    <div class="pad sys" id="sysPad">
+      <button class="ctl sysBtn" data-btn="2">SELECT</button>
+      <button class="ctl sysBtn" data-btn="3">START</button>
+    </div>
+    <div class="pad btns" id="actPad">
+      <button class="ctl actionBtn" data-btn="1">B</button>
+      <button class="ctl actionBtn" data-btn="0">A</button>
+    </div>
+  </div>
+
+  <script src="jsnes.min.js"></script>
+  <script>
+    const GAMES = Array.from({ length: 25 }, (_, i) => {
+      const num = String(i + 1).padStart(2, "0");
+      return {
+        title: `اللعبة ${i + 1}`,
+        file: `roms/game${num}.nes`,
+        cover: `covers/cover${num}.png`
+      };
+    });
+
+    const grid = document.getElementById("grid");
+    grid.innerHTML = "";
+    GAMES.forEach((g, i) => {
+      const b = document.createElement("button");
+      b.className = "card";
+      b.onclick = () => runRom(g.file);
+
+      const img = document.createElement("img");
+      img.src = g.cover;
+      img.alt = g.title;
+      img.loading = "lazy";
+      img.onerror = () => {
+        img.src = "covers/default.png";
+        img.onerror = null;
+      };
+      b.appendChild(img);
+
+      const label = document.createElement("span");
+      label.textContent = `${i + 1}. ${g.title}`;
+      b.appendChild(label);
+      grid.appendChild(b);
+    });
+    if (grid.firstElementChild) grid.firstElementChild.focus();
+
+    let nes = null, rafId = null, swapLR = false, muted = false;
+    let audioCtx = null, scriptNode = null, gainNode = null;
+    const AUDIO_BUF_SIZE = 2048;
+    const RING_CAP = 32768;
+    const audioL = new Float32Array(RING_CAP);
+    const audioR = new Float32Array(RING_CAP);
+    let readIdx = 0, writeIdx = 0;
+
+    function bufferedSamples() {
+      return (writeIdx - readIdx + RING_CAP) % RING_CAP;
+    }
+
+    function clampSample(v) {
+      if (v > 1) return 1;
+      if (v < -1) return -1;
+      return v;
+    }
+
+    function showMsg(t) {
+      const el = document.getElementById("statusMsg");
+      el.textContent = t;
+      el.style.display = "block";
+      clearTimeout(showMsg._t);
+      showMsg._t = setTimeout(() => { el.style.display = "none"; }, 2000);
+    }
+
+    window.hjsHandleBack = function() {
+      const player = document.getElementById("player");
+      if (player && player.style.display === "block") { stopAndBack(); return true; }
+      return false;
+    };
+
+    function stopAndBack() {
+      if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+      nes = null;
+      readIdx = 0;
+      writeIdx = 0;
+      location.reload();
+    }
+
+    function toggleMute() {
+      muted = !muted;
+      if (gainNode && audioCtx) {
+        gainNode.gain.setTargetAtTime(muted ? 0 : 0.7, audioCtx.currentTime, 0.015);
+      }
+      showMsg(muted ? "تم كتم الصوت" : "تم تشغيل الصوت");
+    }
+
+    function enableAudio() {
+      try {
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          audioCtx = new AC({ sampleRate: 44100 });
+          gainNode = audioCtx.createGain();
+          gainNode.gain.value = muted ? 0 : 0.7;
+
+          scriptNode = audioCtx.createScriptProcessor(AUDIO_BUF_SIZE, 0, 2);
+          scriptNode.onaudioprocess = (e) => {
+            const outL = e.outputBuffer.getChannelData(0);
+            const outR = e.outputBuffer.getChannelData(1);
+            const avail = bufferedSamples();
+
+            if (avail < 256) {
+              outL.fill(0);
+              outR.fill(0);
+              return;
+            }
+
+            for (let i = 0; i < outL.length; i++) {
+              if (readIdx !== writeIdx) {
+                outL[i] = audioL[readIdx];
+                outR[i] = audioR[readIdx];
+                readIdx = (readIdx + 1) % RING_CAP;
+              } else {
+                outL[i] = 0;
+                outR[i] = 0;
+              }
+            }
+          };
+
+          scriptNode.connect(gainNode);
+          gainNode.connect(audioCtx.destination);
+        }
+        if (audioCtx.state === "suspended") audioCtx.resume();
+      } catch (_) {}
+    }
+
+    function pushAudio(l, r) {
+      if (!audioCtx || audioCtx.state !== "running" || muted) return;
+      if (bufferedSamples() > RING_CAP - 512) {
+        readIdx = (readIdx + 256) % RING_CAP;
+      }
+      audioL[writeIdx] = clampSample(l);
+      audioR[writeIdx] = clampSample(r);
+      writeIdx = (writeIdx + 1) % RING_CAP;
+    }
+
+    function togglePad() {
+      const hide = document.getElementById("dpad").style.display !== "none";
+      ["dpad", "sysPad", "actPad"].forEach((id) => {
+        document.getElementById(id).style.display = hide ? "none" : "";
+      });
+    }
+
+    function toggleStretch() {
+      const c = document.getElementById("screen");
+      c.classList.toggle("stretch");
+      showMsg(c.classList.contains("stretch") ? "تم تمديد الشاشة" : "الأبعاد الأصلية");
+    }
+
+    function dirToBtn(dir) {
+      if (dir === "up") return jsnes.Controller.BUTTON_UP;
+      if (dir === "down") return jsnes.Controller.BUTTON_DOWN;
+      if (dir === "left") return swapLR ? jsnes.Controller.BUTTON_RIGHT : jsnes.Controller.BUTTON_LEFT;
+      return swapLR ? jsnes.Controller.BUTTON_LEFT : jsnes.Controller.BUTTON_RIGHT;
+    }
+
+    function startLoop() {
+      if (rafId) cancelAnimationFrame(rafId);
+      const FRAME_MS = 1000 / 60.0988;
+      let lastTime = performance.now();
+      let acc = 0;
+
+      function tick(now) {
+        if (!nes) return;
+        const dt = Math.min(now - lastTime, 34);
+        lastTime = now;
+        acc += dt;
+        pollGamepad();
+        if (acc >= FRAME_MS) {
+          nes.frame();
+          acc = Math.max(0, acc - FRAME_MS);
+        }
+        rafId = requestAnimationFrame(tick);
+      }
+      rafId = requestAnimationFrame(tick);
+    }
+
+    function runRom(url) {
+      enableAudio();
+      if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+      readIdx = 0;
+      writeIdx = 0;
+      document.getElementById("menu").style.display = "none";
+      document.getElementById("player").style.display = "block";
+
+      const canvas = document.getElementById("screen");
+      const ctx = canvas.getContext("2d", { alpha: false });
+      const img = ctx.createImageData(256, 240);
+      const buf = new ArrayBuffer(img.data.length);
+      const buf32 = new Uint32Array(buf);
+      const buf8 = new Uint8ClampedArray(buf);
+
+      const sampleRate = audioCtx ? audioCtx.sampleRate : 44100;
+      nes = new jsnes.NES({
+        sampleRate: sampleRate,
+        onFrame: (fb) => {
+          for (let i = 0; i < 256 * 240; i++) buf32[i] = 0xFF000000 | fb[i];
+          img.data.set(buf8);
+          ctx.putImageData(img, 0, 0);
+        },
+        onAudioSample: pushAudio
+      });
+
+      const xhr = new XMLHttpRequest();
+      xhr.open("GET", url, true);
+      xhr.responseType = "arraybuffer";
+      xhr.onload = () => {
+        if ((xhr.status !== 200 && xhr.status !== 0) || !xhr.response) {
+          return showMsg("تعذر قراءة " + url);
+        }
+        const bytes = new Uint8Array(xhr.response);
+        let bin = "";
+        for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+        try {
+          nes.loadROM(bin);
+          startLoop();
+        } catch (e) {
+          showMsg("خطأ ROM: " + (e && e.message ? e.message : e));
+        }
+      };
+      xhr.onerror = () => showMsg("فشل الاتصال بـ " + url);
+      xhr.send();
+    }
+
+    function bindPointer(el, getBtn) {
+      let activeId = null;
+      const down = (e) => {
+        e.preventDefault();
+        enableAudio();
+        activeId = e.pointerId;
+        if (nes) nes.buttonDown(1, getBtn());
+      };
+      const up = (e) => {
+        if (activeId !== null && e.pointerId !== activeId) return;
+        activeId = null;
+        e.preventDefault();
+        if (nes) nes.buttonUp(1, getBtn());
+      };
+      el.addEventListener("pointerdown", down);
+      el.addEventListener("pointerup", up);
+      el.addEventListener("pointercancel", up);
+      el.addEventListener("lostpointercapture", up);
+    }
+
+    document.querySelectorAll("[data-dir]").forEach((btn) => {
+      const dir = btn.getAttribute("data-dir");
+      bindPointer(btn, () => dirToBtn(dir));
+    });
+
+    document.querySelectorAll("[data-btn]").forEach((btn) => {
+      const code = Number(btn.getAttribute("data-btn"));
+      bindPointer(btn, () => code);
+    });
+
+    let prevGp = [];
+    function pollGamepad() {
+      if (!nes || !navigator.getGamepads) return;
+      const pads = navigator.getGamepads();
+      const gp = pads && (pads[0] || pads[1] || pads[2] || pads[3]);
+      if (!gp) return;
+      const axX = gp.axes && gp.axes.length > 0 ? gp.axes[0] : 0;
+      const axY = gp.axes && gp.axes.length > 1 ? gp.axes[1] : 0;
+      const states = {
+        [jsnes.Controller.BUTTON_UP]: !!(gp.buttons[12] && gp.buttons[12].pressed) || axY < -0.5,
+        [jsnes.Controller.BUTTON_DOWN]: !!(gp.buttons[13] && gp.buttons[13].pressed) || axY > 0.5,
+        [jsnes.Controller.BUTTON_LEFT]: !!(gp.buttons[14] && gp.buttons[14].pressed) || axX < -0.5,
+        [jsnes.Controller.BUTTON_RIGHT]: !!(gp.buttons[15] && gp.buttons[15].pressed) || axX > 0.5,
+        [jsnes.Controller.BUTTON_A]: !!(gp.buttons[0] && gp.buttons[0].pressed),
+        [jsnes.Controller.BUTTON_B]: !!(gp.buttons[1] && gp.buttons[1].pressed),
+        [jsnes.Controller.BUTTON_SELECT]: !!(gp.buttons[8] && gp.buttons[8].pressed),
+        [jsnes.Controller.BUTTON_START]: !!(gp.buttons[9] && gp.buttons[9].pressed)
+      };
+      if (swapLR) {
+        const tmp = states[jsnes.Controller.BUTTON_LEFT];
+        states[jsnes.Controller.BUTTON_LEFT] = states[jsnes.Controller.BUTTON_RIGHT];
+        states[jsnes.Controller.BUTTON_RIGHT] = tmp;
+      }
+      Object.keys(states).forEach((btnStr) => {
+        const btn = Number(btnStr);
+        const pressed = states[btn];
+        if (pressed !== prevGp[btn]) {
+          prevGp[btn] = pressed;
+          pressed ? nes.buttonDown(1, btn) : nes.buttonUp(1, btn);
+        }
+      });
+    }
+  </script>
+</body>
+</html>
