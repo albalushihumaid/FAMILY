@@ -270,9 +270,9 @@
       toast._t = setTimeout(() => { el.style.display = "none"; }, 2600);
     }
 
-    // ============ Games list (games.json with offline fallback) ============
+    // ============ Games list (games.json via XHR with offline fallback) ============
     function fallbackGames() {
-      return Array.from({ length: 25 }, (_, i) => {
+      return Array.from({ length: 28 }, (_, i) => {
         const num = String(i + 1).padStart(2, "0");
         return { id: i + 1, title: "اللعبة " + (i + 1), rom: "roms/game" + num + ".nes", cover: "covers/cover" + num + ".png", region: "NTSC" };
       });
@@ -283,17 +283,22 @@
     let GAMES = [];
     let currentGame = null;
 
-    async function loadGames() {
-      try {
-        const res = await fetch("games.json", { cache: "no-store" });
-        if (!res.ok) throw new Error("games.json " + res.status);
-        const data = await res.json();
-        GAMES = (Array.isArray(data) ? data : []).filter(g => romFile(g));
-        if (!GAMES.length) throw new Error("empty");
-      } catch (e) {
-        GAMES = fallbackGames();
-      }
-      renderGrid();
+    function loadGames() {
+      const xhr = new XMLHttpRequest();
+      xhr.open("GET", "games.json", true);
+      xhr.onload = () => {
+        try {
+          if ((xhr.status !== 200 && xhr.status !== 0) || !xhr.responseText) throw new Error("games.json " + xhr.status);
+          const data = JSON.parse(xhr.responseText);
+          GAMES = (Array.isArray(data) ? data : []).filter(g => romFile(g));
+          if (!GAMES.length) throw new Error("empty");
+        } catch (e) {
+          GAMES = fallbackGames();
+        }
+        renderGrid();
+      };
+      xhr.onerror = () => { GAMES = fallbackGames(); renderGrid(); };
+      xhr.send();
     }
 
     async function renderGrid() {
