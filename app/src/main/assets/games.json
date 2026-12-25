@@ -23,5 +23,8 @@
   { "id": 22, "title": "Game 22", "rom": "roms/game22.nes", "cover": "covers/cover22.png", "region": "NTSC" },
   { "id": 23, "title": "Game 23", "rom": "roms/game23.nes", "cover": "covers/cover23.png", "region": "NTSC" },
   { "id": 24, "title": "Game 24", "rom": "roms/game24.nes", "cover": "covers/cover24.png", "region": "NTSC" },
-  { "id": 25, "title": "Game 25", "rom": "roms/game25.nes", "cover": "covers/cover25.png", "region": "NTSC" }
+   { "id": 25, "title": "Game 25", "rom": "roms/game25.nes", "cover": "covers/cover25.png", "region": "NTSC" },
+  { "id": 26, "title": "Game 26", "rom": "roms/game26.nes", "cover": "covers/cover26.png", "region": "NTSC" },
+  { "id": 27, "title": "Game 27", "rom": "roms/game27.nes", "cover": "covers/cover27.png", "region": "NTSC" },
+  { "id": 28, "title": "Game 28", "rom": "roms/game28.nes", "cover": "covers/cover28.png", "region": "NTSC" }
 ]
