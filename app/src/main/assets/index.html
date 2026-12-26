@@ -6,6 +6,14 @@
   <title>H.J.S - NES Offline</title>
   <style>
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    :root {
+      --acc: var(--acc); --acc-rgb: 56,189,248; --acc-soft: var(--acc-soft); --acc-soft-rgb: 125,211,252;
+      --acc-deep-rgb: 3,105,161; --pad-scale: 1; --pad-opacity: .62;
+    }
+    body[data-theme="purple"] { --acc:#a78bfa; --acc-rgb:167,139,250; --acc-soft:#c4b5fd; --acc-soft-rgb:196,181,253; --acc-deep-rgb:109,40,217; }
+    body[data-theme="green"]  { --acc:#34d399; --acc-rgb:52,211,153; --acc-soft:#6ee7b7; --acc-soft-rgb:110,231,183; --acc-deep-rgb:4,120,87; }
+    body[data-theme="red"]    { --acc:#f87171; --acc-rgb:248,113,113; --acc-soft:#fca5a5; --acc-soft-rgb:252,165,165; --acc-deep-rgb:185,28,28; }
+    body[data-theme="orange"] { --acc:#fb923c; --acc-rgb:251,146,60; --acc-soft:#fdba74; --acc-soft-rgb:253,186,116; --acc-deep-rgb:194,65,12; }
     html, body, button, canvas, .ctl, .card, #topBar, #player {
       -webkit-user-select: none; user-select: none;
       -webkit-touch-callout: none; -webkit-text-size-adjust: 100%;
@@ -20,7 +28,7 @@
     body::before {
       content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 0;
       background:
-        radial-gradient(700px 420px at 15% -10%, rgba(56,189,248,.22), transparent 60%),
+        radial-gradient(700px 420px at 15% -10%, rgba(var(--acc-rgb),.22), transparent 60%),
         radial-gradient(800px 500px at 90% 110%, rgba(167,139,250,.16), transparent 60%),
         radial-gradient(500px 300px at 80% 0%, rgba(52,211,153,.10), transparent 60%);
     }
@@ -45,8 +53,8 @@
     }
     .card:hover, .card:focus {
       outline: none;
-      border-color: rgba(56,189,248,.9);
-      box-shadow: 0 0 0 2px rgba(56,189,248,.55), 0 14px 34px rgba(0,0,0,.45), 0 0 26px rgba(56,189,248,.25);
+      border-color: rgba(var(--acc-rgb),.9);
+      box-shadow: 0 0 0 2px rgba(var(--acc-rgb),.55), 0 14px 34px rgba(0,0,0,.45), 0 0 26px rgba(var(--acc-rgb),.25);
       transform: translateY(-2px) scale(1.015);
     }
     .card img {
@@ -55,8 +63,8 @@
     }
     .card .badge {
       position: absolute; top: 16px; inset-inline-start: 16px;
-      background: rgba(2,6,23,.72); border: 1px solid rgba(56,189,248,.5);
-      color: #7dd3fc; font-size: 11px; font-weight: 800;
+      background: rgba(2,6,23,.72); border: 1px solid rgba(var(--acc-rgb),.5);
+      color: var(--acc-soft); font-size: 11px; font-weight: 800;
       padding: 3px 9px; border-radius: 999px;
     }
     .card .saveDot {
@@ -90,13 +98,13 @@
       pointer-events: auto;
       background: rgba(30,41,59,.8);
       -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
-      border: 1px solid rgba(56,189,248,.45);
+      border: 1px solid rgba(var(--acc-rgb),.45);
       color: #e2e8f0; border-radius: 10px;
       padding: 8px 13px; font-size: 13px; font-weight: 700; cursor: pointer;
     }
-    .sheetBtns button.primary { background: rgba(3,105,161,.85); border-color: rgba(125,211,252,.8); color:#fff; }
+    .sheetBtns button.primary { background: rgba(var(--acc-deep-rgb),.85); border-color: rgba(var(--acc-soft-rgb),.8); color:#fff; }
     .sheetBtns button:focus, .sheetBtns button:hover,
-    .barBtn:focus, .barBtn:hover { outline: none; border-color:#38bdf8; box-shadow: 0 0 0 2px rgba(56,189,248,.45); }
+    .barBtn:focus, .barBtn:hover { outline: none; border-color:var(--acc); box-shadow: 0 0 0 2px rgba(var(--acc-rgb),.45); }
     .sheetBtns button:disabled { opacity: .45; cursor: default; }
 
     #player {
@@ -130,43 +138,49 @@
     .pad { position: fixed; z-index: 70; display: flex; gap: 8px; direction: ltr; }
     .dpad {
       left: 12px; bottom: 14px;
-      display: grid; grid-template-columns: repeat(3, 48px); grid-template-rows: repeat(3, 48px); gap: 3px;
+      display: grid; grid-template-columns: repeat(3, calc(48px * var(--pad-scale))); grid-template-rows: repeat(3, calc(48px * var(--pad-scale))); gap: 3px;
     }
     .btns { right: 12px; bottom: 18px; gap: 10px; }
     .sys { left: 50%; transform: translateX(-50%); bottom: 12px; }
     .ctl {
-      background: rgba(30,41,59,.62);
+      background: rgba(30,41,59,var(--pad-opacity));
       -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
       border: 1px solid rgba(148,163,184,.5); color: #fff;
       border-radius: 10px; font-weight: 700;
       display: flex; align-items: center; justify-content: center;
       user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: none;
     }
-    .ctl.active { background: rgba(56,189,248,.55); border-color: #38bdf8; }
-    .actionBtn { width: 58px; height: 58px; border-radius: 50%; font-size: 17px; }
-    .sysBtn { padding: 7px 11px; font-size: 11px; }
+    .ctl.active { background: rgba(var(--acc-rgb),.55); border-color: var(--acc); }
+    .actionBtn { width: calc(58px * var(--pad-scale)); height: calc(58px * var(--pad-scale)); border-radius: 50%; font-size: calc(17px * var(--pad-scale)); }
+    .sysBtn { padding: calc(7px * var(--pad-scale)) calc(11px * var(--pad-scale)); font-size: calc(11px * var(--pad-scale)); }
 
     /* Floating (dynamic) D-Pad zone */
     #floatZone {
       display: none; position: fixed; z-index: 65;
-      width: 150px; height: 150px; border-radius: 50%;
-      border: 1px dashed rgba(125,211,252,.55);
+      width: calc(150px * var(--pad-scale)); height: calc(150px * var(--pad-scale)); border-radius: 50%;
+      border: 1px dashed rgba(var(--acc-soft-rgb),.55);
       background: rgba(15,23,42,.30);
       left: 18px; bottom: 90px; touch-action: none;
     }
     #floatKnob {
-      position: absolute; width: 58px; height: 58px; border-radius: 50%;
-      background: rgba(56,189,248,.4); border: 1px solid rgba(125,211,252,.8);
+      position: absolute; width: calc(58px * var(--pad-scale)); height: calc(58px * var(--pad-scale)); border-radius: 50%;
+      background: rgba(var(--acc-rgb),.4); border: 1px solid rgba(var(--acc-soft-rgb),.8);
       left: 46px; top: 46px; pointer-events: none;
     }
     #floatLabel {
       position: absolute; inset-inline: 0; bottom: -20px; text-align: center;
-      color: #7dd3fc; font-size: 11px; font-weight: 700;
+      color: var(--acc-soft); font-size: 11px; font-weight: 700;
     }
 
+    /* وضع خفيف تلقائي للشاشات الضعيفة (سيارة) — بدون ضبابية زجاجية */
+    body.lightgfx *, body.lightgfx *::before, body.lightgfx *::after {
+      -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+    }
+    body.lightgfx .ctl { background: rgba(15,23,42,.85); }
+    body.lightgfx canvas.crt { filter: none; }
     #statusMsg {
       position: fixed; top: 48px; left: 50%; transform: translateX(-50%); z-index: 80;
-      background: rgba(15,23,42,.92); border: 1px solid #38bdf8; color: #fff;
+      background: rgba(15,23,42,.92); border: 1px solid var(--acc); color: #fff;
       padding: 6px 12px; border-radius: 8px; font-size: 12px; display: none;
       max-width: 92vw; text-align: center;
     }
@@ -219,6 +233,9 @@
       <button class="barBtn" onclick="swapLR = !swapLR; showMsg(swapLR ? 'تم عكس يمين/يسار' : 'الاتجاه طبيعي')">عكس يمين/يسار</button>
       <button class="barBtn" onclick="cycleRemap()">تبديل A/B</button>
       <button class="barBtn" onclick="toggleMute()">كتم/صوت</button>
+      <button class="barBtn" id="btnPadSize" onclick="cyclePadSize()">🔲 حجم الأزرار</button>
+      <button class="barBtn" id="btnPadAlpha" onclick="cyclePadAlpha()">👁 شفافية الأزرار</button>
+      <button class="barBtn" id="btnTheme" onclick="cycleTheme()">🎨 الثيم</button>
       <button class="barBtn" onclick="document.getElementById('importFile').click()">استيراد حفظ</button>
     </div>
     <div id="statusMsg"></div>
@@ -251,7 +268,7 @@
     // ============ Settings (persisted in localStorage) ============
     const SET_KEY = "hjs-settings-v2";
     const settings = Object.assign(
-      { swapLR: false, muted: false, crt: false, stretch: false, turbo: false, remapAB: false, floatPad: false, padsHidden: false, speedIdx: 0 },
+      { swapLR: false, muted: false, crt: false, stretch: false, turbo: false, remapAB: false, floatPad: false, padsHidden: false, speedIdx: 0, padSizeIdx: 1, padAlphaIdx: 1, theme: "blue" },
       JSON.parse(localStorage.getItem(SET_KEY) || "{}")
     );
     function saveSettings() { try { localStorage.setItem(SET_KEY, JSON.stringify(settings)); } catch (e) {} }
@@ -260,6 +277,13 @@
     let floatPadOn = settings.floatPad, padsHidden = settings.padsHidden;
     const SPEEDS = [1, 1.5, 2, 3];
     let speedIdx = Math.min(Math.max(settings.speedIdx | 0, 0), SPEEDS.length - 1);
+    const PAD_SIZES = [0.8, 1, 1.25];
+    const PAD_ALPHAS = [0.35, 0.62, 0.85];
+    const THEMES = ["blue", "purple", "green", "red", "orange"];
+    const THEME_NAMES = { blue: "أزرق", purple: "بنفسجي", green: "أخضر", red: "أحمر", orange: "برتقالي" };
+    let padSizeIdx = Math.min(Math.max(settings.padSizeIdx | 0, 0), PAD_SIZES.length - 1);
+    let padAlphaIdx = Math.min(Math.max(settings.padAlphaIdx | 0, 0), PAD_ALPHAS.length - 1);
+    let themeIdx = Math.max(0, THEMES.indexOf(settings.theme));
 
     // ============ DOM refs ============
     const grid = document.getElementById("grid");
@@ -733,6 +757,46 @@
       const b = document.getElementById("btnSpeed");
       if (b) b.textContent = "⏩ السرعة: " + SPEEDS[speedIdx] + "x";
     }
+    function cyclePadSize() {
+      padSizeIdx = (padSizeIdx + 1) % PAD_SIZES.length;
+      settings.padSizeIdx = padSizeIdx; saveSettings();
+      applyPadStyle();
+      showMsg("حجم الأزرار: " + Math.round(PAD_SIZES[padSizeIdx] * 100) + "%");
+    }
+    function cyclePadAlpha() {
+      padAlphaIdx = (padAlphaIdx + 1) % PAD_ALPHAS.length;
+      settings.padAlphaIdx = padAlphaIdx; saveSettings();
+      applyPadStyle();
+      showMsg("شفافية الأزرار: " + Math.round(PAD_ALPHAS[padAlphaIdx] * 100) + "%");
+    }
+    function applyPadStyle() {
+      document.documentElement.style.setProperty("--pad-scale", PAD_SIZES[padSizeIdx]);
+      document.documentElement.style.setProperty("--pad-opacity", PAD_ALPHAS[padAlphaIdx]);
+      const bs = document.getElementById("btnPadSize");
+      if (bs) bs.textContent = "🔲 حجم الأزرار: " + Math.round(PAD_SIZES[padSizeIdx] * 100) + "%";
+      const ba = document.getElementById("btnPadAlpha");
+      if (ba) ba.textContent = "👁 شفافية الأزرار: " + Math.round(PAD_ALPHAS[padAlphaIdx] * 100) + "%";
+    }
+    function cycleTheme() {
+      themeIdx = (themeIdx + 1) % THEMES.length;
+      settings.theme = THEMES[themeIdx]; saveSettings();
+      applyTheme();
+      showMsg("الثيم: " + THEME_NAMES[THEMES[themeIdx]]);
+    }
+    function applyTheme() {
+      document.body.dataset.theme = THEMES[themeIdx];
+      const bt = document.getElementById("btnTheme");
+      if (bt) bt.textContent = "🎨 الثيم: " + THEME_NAMES[THEMES[themeIdx]];
+    }
+    // شاشات السيارة الضعيفة: رصد تلقائي لتخفيف الزجاجيات (سبب البطء)
+    function autoLightGfx() {
+      try {
+        const small = Math.min(screen.width || 9999, screen.height || 9999) < 500;
+        const fewCores = (navigator.hardwareConcurrency || 8) <= 2;
+        const lowMem = (navigator.deviceMemory || 8) <= 2;
+        if (small || fewCores || lowMem) document.body.classList.add("lightgfx");
+      } catch (e) {}
+    }
     function cycleRemap() {
       remapAB = !remapAB; settings.remapAB = remapAB; saveSettings();
       showMsg(remapAB ? "تم تبديل A/B لليد الخارجية" : "توزيع A/B طبيعي");
@@ -896,6 +960,9 @@
     });
 
     updateSpeedBtn();
+    applyPadStyle();
+    applyTheme();
+    autoLightGfx();
     loadGames();
   </script>
 </body>
